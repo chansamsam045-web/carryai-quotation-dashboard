@@ -1,7 +1,6 @@
 import streamlit as st
 import pandas as pd
 from datetime import datetime
-from streamlit_gsheets import GSheetsConnection
 
 st.set_page_config(
     page_title="Project Control Dashboard",
@@ -12,18 +11,31 @@ st.set_page_config(
 st.title("📊 Project Control Dashboard")
 st.caption("Design → Develop → Deploy + Vendor Payment｜最後更新：" + datetime.now().strftime("%Y-%m-%d %H:%M"))
 
-SPREADSHEET_URL = "https://docs.google.com/spreadsheets/d/1ucqCXZDlmAQwHzbWk-acrVHXKETSJG4i65RQ51Ml-hg/edit"
+SPREADSHEET_ID = "1ucqCXZDlmAQwHzbWk-acrVHXKETSJG4i65RQ51Ml-hg"
 
-conn = st.connection("gsheets", type=GSheetsConnection)
+# Sheet GIDs (from Google Sheets)
+SHEET_GIDS = {
+    "Project_Overview": 0,
+    "Scope_Quotation": 26976389,
+    "Development_Progress": 838671778,
+    "Testing_Commissioning": 1781650668,
+    "Deployment_Handover": 324641512,
+    "Vendor_Payment": 2001104631,
+}
 
 @st.cache_data(ttl=300)
-def load_sheet(worksheet_name):
+def load_sheet(sheet_name: str):
+    gid = SHEET_GIDS.get(sheet_name)
+    if gid is None:
+        st.error(f"Unknown sheet: {sheet_name}")
+        return pd.DataFrame()
+    url = f"https://docs.google.com/spreadsheets/d/{SPREADSHEET_ID}/export?format=csv&gid={gid}"
     try:
-        df = conn.read(spreadsheet=SPREADSHEET_URL, worksheet=worksheet_name)
+        df = pd.read_csv(url)
         df = df.dropna(how="all")
         return df
     except Exception as e:
-        st.error(f"讀取 {worksheet_name} 失敗：{e}")
+        st.error(f"讀取 {sheet_name} 失敗：{e}")
         return pd.DataFrame()
 
 tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([

@@ -13,7 +13,6 @@ st.caption("Design → Develop → Deploy + Vendor Payment｜最後更新：" + 
 
 SPREADSHEET_ID = "1ucqCXZDlmAQwHzbWk-acrVHXKETSJG4i65RQ51Ml-hg"
 
-# Sheet GIDs (from Google Sheets)
 SHEET_GIDS = {
     "Project_Overview": 0,
     "Scope_Quotation": 26976389,
@@ -51,7 +50,26 @@ with tab1:
     st.subheader("Project Overview")
     df = load_sheet("Project_Overview")
     if not df.empty:
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        # Card layout
+        cols = st.columns(3)
+        for idx, row in df.iterrows():
+            with cols[idx % 3]:
+                project_name = row.get("Project Name", "Unnamed Project")
+                client = row.get("Client", "-")
+                vendor = row.get("Vendor", "-")
+                status = row.get("Project Status", "-")
+                
+                with st.container(border=True):
+                    st.markdown(f"### {project_name}")
+                    st.write(f"**Client:** {client}")
+                    st.write(f"**Vendor:** {vendor}")
+                    st.write(f"**Status:** {status}")
+                    
+                    with st.expander("查看詳細"):
+                        for col in df.columns:
+                            val = row.get(col, "-")
+                            if pd.notna(val):
+                                st.write(f"**{col}:** {val}")
     else:
         st.info("暫無資料")
 

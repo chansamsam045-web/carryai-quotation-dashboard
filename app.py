@@ -12,7 +12,6 @@ st.set_page_config(
 st.title("📊 Project Control Dashboard")
 st.caption("Design → Develop → Deploy + Vendor Payment｜最後更新：" + datetime.now().strftime("%Y-%m-%d %H:%M"))
 
-# Google Sheet URL（已設為任何人可查看）
 SPREADSHEET_URL = "https://docs.google.com/spreadsheets/d/1ucqCXZDlmAQwHzbWk-acrVHXKETSJG4i65RQ51Ml-hg/edit"
 
 conn = st.connection("gsheets", type=GSheetsConnection)
@@ -21,24 +20,24 @@ conn = st.connection("gsheets", type=GSheetsConnection)
 def load_sheet(worksheet_name):
     try:
         df = conn.read(spreadsheet=SPREADSHEET_URL, worksheet=worksheet_name)
+        df = df.dropna(how="all")
         return df
     except Exception as e:
         st.error(f"讀取 {worksheet_name} 失敗：{e}")
         return pd.DataFrame()
 
-# Tabs
 tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
-    "1. Project Overview",
-    "2. Scope & Quotation",
-    "3. Development Progress",
-    "4. Testing & Commissioning",
-    "5. Deployment & Handover",
-    "6. Vendor Payment"
+    "Project Overview",
+    "Scope & Quotation",
+    "Development Progress",
+    "Testing & Commissioning",
+    "Deployment & Handover",
+    "Vendor Payment"
 ])
 
 with tab1:
     st.subheader("Project Overview")
-    df = load_sheet("1. Project Overview")
+    df = load_sheet("Project_Overview")
     if not df.empty:
         st.dataframe(df, use_container_width=True, hide_index=True)
     else:
@@ -46,7 +45,7 @@ with tab1:
 
 with tab2:
     st.subheader("Scope & Quotation")
-    df = load_sheet("2. Scope & Quotation")
+    df = load_sheet("Scope_Quotation")
     if not df.empty:
         st.dataframe(df, use_container_width=True, hide_index=True)
     else:
@@ -54,7 +53,7 @@ with tab2:
 
 with tab3:
     st.subheader("Development Progress")
-    df = load_sheet("3. Development Progress")
+    df = load_sheet("Development_Progress")
     if not df.empty:
         st.dataframe(df, use_container_width=True, hide_index=True)
     else:
@@ -62,7 +61,7 @@ with tab3:
 
 with tab4:
     st.subheader("Testing & Commissioning")
-    df = load_sheet("4. Testing & Commissioning")
+    df = load_sheet("Testing_Commissioning")
     if not df.empty:
         st.dataframe(df, use_container_width=True, hide_index=True)
     else:
@@ -70,7 +69,7 @@ with tab4:
 
 with tab5:
     st.subheader("Deployment & Handover")
-    df = load_sheet("5. Deployment & Handover")
+    df = load_sheet("Deployment_Handover")
     if not df.empty:
         st.dataframe(df, use_container_width=True, hide_index=True)
     else:
@@ -78,16 +77,18 @@ with tab5:
 
 with tab6:
     st.subheader("Vendor Payment")
-    df = load_sheet("6. Vendor Payment")
+    df = load_sheet("Vendor_Payment")
     if not df.empty:
         st.dataframe(df, use_container_width=True, hide_index=True)
-        # 簡單付款統計
         if "Payment Status" in df.columns and "Amount (HKD)" in df.columns:
-            paid = df[df["Payment Status"] == "Paid"]["Amount (HKD)"].sum()
-            pending = df[df["Payment Status"] == "Pending"]["Amount (HKD)"].sum()
-            col1, col2 = st.columns(2)
-            col1.metric("已付金額", f"HKD {paid:,.0f}")
-            col2.metric("未付金額", f"HKD {pending:,.0f}")
+            try:
+                paid = pd.to_numeric(df[df["Payment Status"] == "Paid"]["Amount (HKD)"], errors="coerce").sum()
+                pending = pd.to_numeric(df[df["Payment Status"] == "Pending"]["Amount (HKD)"], errors="coerce").sum()
+                col1, col2 = st.columns(2)
+                col1.metric("已付金額", f"HKD {paid:,.0f}")
+                col2.metric("未付金額", f"HKD {pending:,.0f}")
+            except:
+                pass
     else:
         st.info("暫無資料")
 
